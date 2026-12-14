@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym log</title>
+<meta name="theme-color" content="#E6E7E3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1C1E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏋️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{
+  --bg:#E6E7E3; --surface:#F7F7F4; --ink:#1D2023; --muted:#5D6369; --line:#C8CBC6;
+  --red:#C8312B; --blue:#2457A6; --yellow:#D9A915; --green:#2E8B4E; --steel:#8C9196;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#1A1C1E; --surface:#25282B; --ink:#ECEDEA; --muted:#9BA1A6; --line:#3A3E42;
+    --red:#E0483F; --blue:#4C82D6; --yellow:#E8BE3A; --green:#45A866; --steel:#6E7378;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+}
+.wrap{max-width:560px; margin:0 auto; padding:16px 16px 96px}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+button{font:inherit; color:inherit; cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+
+/* Top bar */
+.top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px}
+.top .tools{display:flex; gap:4px}
+.ghost{background:none; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:14px; color:var(--muted); text-decoration:none}
+.ghost:hover{color:var(--ink)}
+
+/* Week hero: the barbell */
+.week{margin:8px 0 18px}
+.week h1{font-size:44px; line-height:1; margin:0; font-weight:700; letter-spacing:-.01em}
+.week p{margin:4px 0 0; color:var(--muted)}
+.bar{width:100%; height:auto; display:block; margin:14px 0 4px}
+.filter{display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:3px; margin-top:12px; background:var(--surface)}
+.filter button{border:0; background:none; padding:7px 14px; border-radius:999px; font-size:15px; color:var(--muted)}
+.filter button[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+
+/* Banners */
+.banner{background:var(--surface); border:1px solid var(--line); border-left:6px solid var(--yellow); border-radius:8px; padding:10px 12px; margin:0 0 14px; display:flex; gap:10px; align-items:center; justify-content:space-between; font-size:15px}
+.banner.err{border-left-color:var(--red)}
+
+/* Groups */
+.group{margin:22px 0 0}
+.group h2{font-size:22px; font-weight:600; margin:0 0 8px; display:flex; align-items:baseline; gap:10px}
+.group h2 small{font-family:"Barlow",sans-serif; font-size:14px; font-weight:500; color:var(--muted)}
+.list{background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden}
+
+.ex{border-top:1px solid var(--line)}
+.ex:first-child{border-top:0}
+.ex-head{display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; width:100%; background:none; border:0; padding:12px 14px; text-align:left; min-height:60px}
+.plate{width:9px; height:38px; border-radius:3px; border:2px solid var(--c); background:transparent}
+.plate.done{background:var(--c)}
+.plate.part{background:linear-gradient(to top,var(--c) 50%,transparent 50%)}
+.ex-name{font-weight:600; font-size:17px; line-height:1.2}
+.ex-sub{font-size:14px; color:var(--muted)}
+.ex-stat{text-align:right; font-size:14px; color:var(--muted); white-space:nowrap}
+.ex-stat b{display:block; font-family:"Barlow Condensed",sans-serif; font-size:20px; color:var(--ink); font-weight:600}
+.ex.done .ex-name{color:var(--muted)}
+
+.ex-body{padding:0 14px 16px}
+.notes{font-size:14px; color:var(--muted); margin:0 0 10px; font-style:italic}
+.metric{display:flex; gap:6px; margin:4px 0 6px}
+.metric button{border:1px solid var(--line); background:none; border-radius:6px; padding:4px 10px; font-size:14px; color:var(--muted)}
+.metric button[aria-pressed="true"]{border-color:var(--ink); color:var(--ink); font-weight:600}
+.chart{width:100%; height:auto; display:block}
+.chart text{font:12px "Barlow",sans-serif; fill:var(--muted)}
+.chart .val{font:600 15px "Barlow Condensed",sans-serif; fill:var(--ink)}
+.summary{display:flex; gap:16px; font-size:14px; color:var(--muted); margin:2px 0 12px; flex-wrap:wrap}
+.summary b{color:var(--ink); font-weight:600}
+.empty{color:var(--muted); font-size:14px; margin:6px 0 12px}
+
+.sets{display:grid; grid-template-columns:44px 1fr 1fr 40px; gap:8px; align-items:center}
+.sets .h{font-size:13px; color:var(--muted)}
+.sets .n{font-family:"Barlow Condensed",sans-serif; font-size:18px; color:var(--muted)}
+.sets input{width:100%; font:600 20px "Barlow Condensed",sans-serif; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:9px 10px; min-height:46px}
+.sets .x{border:0; background:none; color:var(--muted); font-size:22px; min-height:46px}
+.today{font-size:14px; color:var(--muted); margin:0 0 10px}
+.today b{color:var(--ink)}
+.row-actions{display:flex; gap:8px; margin-top:12px}
+.btn{border:0; border-radius:10px; padding:12px 18px; font-weight:600; font-size:16px; min-height:48px}
+.btn.primary{background:var(--ink); color:var(--bg); flex:1}
+.btn.secondary{background:none; border:1px solid var(--line)}
+
+/* Welcome / setup */
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:22px; margin-top:24px}
+.panel h1{font-size:34px; margin:0 0 8px; line-height:1.05}
+.panel p{margin:0 0 14px; max-width:60ch}
+.panel .btn{width:100%}
+
+/* Owner line + program editor */
+.owner{font-size:15px; color:var(--muted); margin:0 0 10px}
+.owner b{color:var(--ink)}
+.ghost.on{border-color:var(--ink); color:var(--ink); font-weight:600}
+.editor h1{font-size:34px; margin:6px 0 4px; line-height:1}
+.editor > p{color:var(--muted); margin:0 0 14px; font-size:15px}
+.pe{background:var(--surface); border:1px solid var(--line); border-left:6px solid var(--c); border-radius:10px; padding:12px; margin-bottom:10px}
+.pe-grid{display:grid; grid-template-columns:1fr 1fr 1.2fr; gap:8px}
+.pe label{display:block; font-size:13px; color:var(--muted)}
+.pe input,.pe select{width:100%; font:500 16px "Barlow",sans-serif; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:9px 10px; min-height:44px; margin-top:3px}
+.pe .full{grid-column:1/-1}
+.pe-actions{display:flex; gap:6px; margin-top:10px; justify-content:flex-end}
+.pe-actions button{border:1px solid var(--line); background:none; border-radius:8px; min-width:44px; min-height:40px; color:var(--muted)}
+.pe-actions .del{margin-right:auto; color:var(--red); padding:0 12px}
+.sticky-save{position:sticky; bottom:calc(10px + env(safe-area-inset-bottom,0)); display:flex; gap:8px; margin-top:14px; background:var(--bg); padding:8px 0}
+
+.toast{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom,0)); transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:10px; font-weight:500; opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; max-width:90vw; z-index:10}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   SETTINGS: paste your Google OAuth Client ID here (see README)
+   ============================================================ */
+const CLIENT_ID = "PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com";
+
+const DOC_TITLE = "Weekly Gym Program";
+// documents: open a Doc someone shares with you. drive.file: find and share the Doc this app created.
+const SCOPE = "https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/drive.file";
+const GROUPS = ["Lower", "Push", "Pull", "Core"];
+const GROUP_LABEL = { Lower: "Lower body", Push: "Push", Pull: "Pull", Core: "Core", Other: "Other" };
+const GROUP_COLOR = { Lower: "var(--red)", Push: "var(--blue)", Pull: "var(--yellow)", Core: "var(--green)", Other: "var(--steel)" };
+
+// Merged from Block 1, Days 1–3. Used only when the app creates your Doc.
+// Name | Sets | Reps | Group | Notes
+const DEFAULT_PROGRAM = [
+  ["BB squat", 4, "5", "Lower", "3×5 + 1×5. Last noted 20 kg"],
+  ["Conventional deadlift", 4, "5", "Lower", "3×5 + 1×5. Last noted 20 kg"],
+  ["BB RDL", 3, "8", "Lower", "Started at 5 kg, go up"],
+  ["Single leg leg press", 3, "8", "Lower", ""],
+  ["Leg extensions", 3, "10", "Lower", "Last noted 41 kg"],
+  ["Hamstring curls", 3, "12", "Lower", "Last noted 41 kg"],
+  ["Hip thrusts", 3, "10", "Lower", "Last noted 20 kg"],
+  ["Machine chest press", 4, "5", "Push", "3×5 + 1×5. Last noted 36 kg"],
+  ["Machine incline press", 3, "8", "Push", "Last noted 41 kg. Wrist pain before"],
+  ["Machine shoulder press", 3, "8", "Push", "Last noted 23 kg"],
+  ["Lateral raises", 3, "8", "Push", ""],
+  ["Cable tricep extension", 3, "8", "Push", "Wrist pain before, try a different handle"],
+  ["Double arm cable row", 3, "8", "Pull", "Last noted 25 kg"],
+  ["Lat pull downs", 3, "10", "Pull", "Last noted 40 kg"],
+  ["Reverse grip pull down", 3, "10", "Pull", "Last noted 40 kg"],
+  ["Standing bicep curls", 3, "8", "Pull", ""],
+  ["Planks", 3, "45s", "Core", ""],
+  ["Crunches", 3, "12", "Core", ""],
+  ["Side planks", 3, "20-30s", "Core", ""],
+];
+
+/* ---------- state ---------- */
+let token = null, tokenExp = 0, tokenClient = null;
+let state = { docId: null, program: [], log: [], meta: null };
+let signedIn = false, needsSetup = false, loading = false, lastError = "";
+let editing = false, editDraft = null;   // program editor
+let sharing = false;                     // share-with-coach panel
+const canEdit = () => !state.meta || state.meta.canEdit !== false;
+let openKey = null, filterLeft = false;
+const metricFor = {};   // exercise key -> "top" | "vol"
+const drafts = {};      // exercise key -> [{w, r}]
+
+/* ---------- storage helpers ---------- */
+const store = {
+  get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const allQueue = () => store.get("gymQueue", []);
+const getQueue = () => allQueue().filter(e => !e.docId || e.docId === state.docId);
+const setQueue = q => store.set("gymQueue", q);
+const saveCache = () => store.set("gymCache", state);
+
+/* ---------- small utils ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const key = name => name.trim().toLowerCase();
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = () => iso(new Date());
+function weekStart() {
+  const d = new Date(); const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return iso(x);
+}
+function prettyDate(s) {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+const fmt = v => (Math.round(v * 10) / 10).toString();
+const isTimed = ex => /\d\s*s\b|sec/i.test(ex.reps);
+const targetReps = ex => { const m = String(ex.reps).match(/\d+(\.\d+)?/); return m ? m[0] : ""; };
+function normGroup(g) {
+  const k = String(g || "").trim().toLowerCase();
+  return GROUPS.find(x => x.toLowerCase() === k) || (k.startsWith("leg") || k.startsWith("lower") ? "Lower" : "Other");
+}
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ---------- Google auth ---------- */
+class AuthError extends Error { constructor() { super("auth"); } }
+
+function initAuth() {
+  if (CLIENT_ID.startsWith("PASTE_")) return;
+  if (!window.google?.accounts?.oauth2) { setTimeout(initAuth, 200); return; }
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPE,
+    callback: async resp => {
+      if (resp.error) { lastError = "Sign-in didn't finish. Try again."; render(); return; }
+      token = resp.access_token;
+      tokenExp = Date.now() + (Number(resp.expires_in) - 60) * 1000;
+      try { sessionStorage.setItem("gymToken", JSON.stringify({ token, tokenExp })); } catch {}
+      await afterSignIn();
+    },
+  });
+}
+function signIn() {
+  if (!tokenClient) { toast("Google sign-in is still loading. Try again in a second."); return; }
+  tokenClient.requestAccessToken({ prompt: "" });
+}
+function signOut() {
+  if (token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(token, () => {});
+  token = null; signedIn = false;
+  try { sessionStorage.removeItem("gymToken"); } catch {}
+  render();
+}
+
+async function api(url, opts = {}) {
+  if (!token || Date.now() > tokenExp) { signedIn = false; throw new AuthError(); }
+  const res = await fetch(url, {
+    ...opts,
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", ...(opts.headers || {}) },
+  });
+  if (res.status === 401) { token = null; signedIn = false; throw new AuthError(); }
+  if (res.status === 403 && url.includes("docs.googleapis.com")) throw new Error("Google says this account can’t open or change this Doc. If it’s someone else’s program, ask them to share the Doc with you as Editor in Google Drive.");
+  if (!res.ok) throw new Error(`Google returned ${res.status}: ${(await res.text()).slice(0, 160)}`);
+  return res.json();
+}
+
+function handleErr(e) {
+  if (e instanceof AuthError) { lastError = ""; signedIn = false; }
+  else if (!navigator.onLine || e instanceof TypeError) { lastError = ""; }
+  else { lastError = e.message; }
+  render();
+}
+
+/* ---------- Doc: find, create, read, append ---------- */
+async function afterSignIn() {
+  signedIn = true; lastError = ""; loading = true; render();
+  try {
+    if (!state.docId) {
+      const q = encodeURIComponent(`name='${DOC_TITLE}' and mimeType='application/vnd.google-apps.document' and trashed=false`);
+      const r = await api(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&orderBy=createdTime`);
+      if (r.files && r.files.length) state.docId = r.files[0].id;
+    }
+    if (!state.docId) { needsSetup = true; return; }
+    await loadDoc();
+    await flushQueue();
+  } catch (e) { handleErr(e); }
+  finally { loading = false; render(); }
+}
+
+async function createDoc() {
+  loading = true; render();
+  try {
+    const doc = await api("https://docs.googleapis.com/v1/documents", { method: "POST", body: JSON.stringify({ title: DOC_TITLE }) });
+    const paras = [
+      ["TITLE", DOC_TITLE],
+      ["NORMAL_TEXT", "Do every exercise once a week, split across however many sessions suit you. Edit the program freely: one exercise per line, as Name | Sets | Reps | Group | Notes. Groups are Lower, Push, Pull and Core. Write timed exercises with an s, like 45s."],
+      ["HEADING_1", "Program"],
+      ["NORMAL_TEXT", "Exercise | Sets | Reps | Group | Notes"],
+      ...DEFAULT_PROGRAM.map(p => ["NORMAL_TEXT", p.join(" | ")]),
+      ["HEADING_1", "Training log"],
+      ["NORMAL_TEXT", "The app adds a line at the end of this Doc for every set you save. You can fix or delete lines by hand; the app rereads the Doc each time it opens."],
+      ["NORMAL_TEXT", "Date | Exercise | Set | Weight (kg) | Reps or seconds"],
+    ];
+    let idx = 1; const styles = [];
+    paras.forEach(([style, t]) => {
+      const start = idx; idx += t.length + 1;
+      if (style !== "NORMAL_TEXT") styles.push({
+        updateParagraphStyle: { range: { startIndex: start, endIndex: idx }, paragraphStyle: { namedStyleType: style }, fields: "namedStyleType" },
+      });
+    });
+    const text = paras.map(p => p[1]).join("\n");
+    await api(`https://docs.googleapis.com/v1/documents/${doc.documentId}:batchUpdate`, {
+      method: "POST", body: JSON.stringify({ requests: [{ insertText: { location: { index: 1 }, text } }, ...styles] }),
+    });
+    state.docId = doc.documentId; needsSetup = false;
+    await loadDoc();
+    await flushQueue();
+    toast("Created your program Doc");
+  } catch (e) { handleErr(e); }
+  finally { loading = false; render(); }
+}
+
+function parseDoc(lines) {
+  let sec = null; const program = [], log = [];
+  for (const line of lines) {
+    const low = line.toLowerCase();
+    if (low === "program") { sec = "p"; continue; }
+    if (low === "training log") { sec = "l"; continue; }
+    if (!line.includes("|")) continue;
+    const c = line.split("|").map(s => s.trim());
+    if (sec === "p") {
+      if (!c[0] || c[0].toLowerCase() === "exercise") continue;
+      program.push({ name: c[0], sets: parseInt(c[1], 10) || 3, reps: c[2] || "", group: normGroup(c[3]), notes: c[4] || "" });
+    } else if (sec === "l") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c[0]) || !c[1]) continue;
+      log.push({ date: c[0], ex: c[1], set: parseInt(c[2], 10) || 1, w: parseFloat(c[3]) || 0, r: parseFloat(c[4]) || 0 });
+    }
+  }
+  return { program, log };
+}
+
+async function fetchDoc() {
+  const d = await api(`https://docs.googleapis.com/v1/documents/${state.docId}`);
+  const lines = [];
+  for (const el of (d.body && d.body.content) || []) {
+    if (!el.paragraph) continue;
+    const text = (el.paragraph.elements || []).map(e => (e.textRun && e.textRun.content) || "").join("").replace(/\n$/, "").trim();
+    lines.push({ text, start: el.startIndex, end: el.endIndex });
+  }
+  return { lines, revisionId: d.revisionId };
+}
+
+async function loadDoc() {
+  const [{ lines }, meta] = await Promise.all([
+    fetchDoc(),
+    api(`https://www.googleapis.com/drive/v3/files/${state.docId}?fields=name,owners(displayName,me),capabilities(canEdit)`).catch(() => null),
+  ]);
+  if (!meta) state.meta = { owner: (state.meta && state.meta.owner) || "", mine: false, canEdit: true };
+  const parsed = parseDoc(lines.map(l => l.text));
+  state.program = parsed.program; state.log = parsed.log;
+  if (meta) state.meta = {
+    name: meta.name,
+    owner: meta.owners && meta.owners[0] ? meta.owners[0].displayName : "",
+    mine: !!(meta.owners && meta.owners[0] && meta.owners[0].me),
+    canEdit: !!(meta.capabilities && meta.capabilities.canEdit),
+  };
+  store.set("gymDocId", state.docId);
+  saveCache();
+}
+
+/* Share with coach: a link that opens straight onto this Doc */
+function shareUrl() {
+  const u = new URL(location.href.split("?")[0].split("#")[0]);
+  u.searchParams.set("doc", state.docId || "");
+  if (state.meta && state.meta.owner) u.searchParams.set("from", state.meta.owner);
+  return u.toString();
+}
+async function shareLink() {
+  const url = shareUrl();
+  const text = "Here’s my gym program. Sign in with Google to see my progress and edit the program.";
+  try {
+    if (navigator.share) { await navigator.share({ title: "My gym program", text, url }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it to your coach."); }
+  catch { toast("Couldn’t copy. Select the link and copy it by hand."); }
+}
+
+/* Rewrite the Program section of the Doc from the editor */
+const clean = s => String(s ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+function programText(program) {
+  return ["Exercise | Sets | Reps | Group | Notes",
+    ...program.map(ex => [clean(ex.name), ex.sets, clean(ex.reps), ex.group, clean(ex.notes)].join(" | "))].join("\n") + "\n";
+}
+
+async function saveProgram(program, renames) {
+  const { lines, revisionId } = await fetchDoc();   // fresh positions, so nothing your coach or you just wrote is lost
+  const pi = lines.findIndex(l => l.text.toLowerCase() === "program");
+  const li = lines.findIndex((l, i) => i > pi && l.text.toLowerCase() === "training log");
+  if (pi < 0 || li < 0) throw new Error("Couldn't find the “Program” and “Training log” headings in the Doc. Check they’re still there, each on its own line.");
+  const start = lines[pi].end, end = lines[li].start;
+  const text = programText(program);
+  const requests = [];
+  if (end > start) requests.push({ deleteContentRange: { range: { startIndex: start, endIndex: end } } });
+  requests.push({ insertText: { location: { index: start }, text } });
+  requests.push({ updateParagraphStyle: { range: { startIndex: start, endIndex: start + text.length - 1 }, paragraphStyle: { namedStyleType: "NORMAL_TEXT" }, fields: "namedStyleType" } });
+  // Carry chart history across renamed exercises
+  for (const [from, to] of renames) {
+    requests.push({ replaceAllText: { containsText: { text: ` | ${from} | `, matchCase: true }, replaceText: ` | ${to} | ` } });
+  }
+  await api(`https://docs.googleapis.com/v1/documents/${state.docId}:batchUpdate`, {
+    method: "POST", body: JSON.stringify({ requests, writeControl: { requiredRevisionId: revisionId } }),
+  });
+}
+
+async function commitProgram() {
+  const rows = editDraft.map(r => ({ ...r, name: clean(r.name), reps: clean(r.reps), notes: clean(r.notes), sets: Math.max(1, parseInt(r.sets, 10) || 1) }));
+  if (rows.some(r => !r.name)) { toast("Every exercise needs a name"); return; }
+  if (rows.some(r => !r.reps)) { toast("Every exercise needs reps (or seconds, like 45s)"); return; }
+  const names = rows.map(r => key(r.name));
+  if (new Set(names).size !== names.length) { toast("Two exercises have the same name"); return; }
+  const renames = rows.filter(r => r.orig && r.orig !== r.name).map(r => [r.orig, r.name]);
+  const program = rows.map(({ orig, ...r }) => r);
+  loading = true; render();
+  try {
+    if (typeof DEMO === "undefined" || !DEMO) { await saveProgram(program, renames); await loadDoc(); }
+    else state.program = program;
+    for (const [from, to] of renames) state.log.forEach(e => { if (e.ex === from) e.ex = to; });
+    editing = false; editDraft = null; for (const k in drafts) delete drafts[k];
+    saveCache(); toast("Program saved");
+  } catch (e) {
+    if (/400|409/.test(e.message)) lastError = "The Doc changed while you were editing. Tap Refresh, then make your changes again.";
+    else handleErr(e);
+  } finally { loading = false; render(); }
+}
+
+let flushing = false;
+async function flushQueue() {
+  const q = getQueue();
+  if (!q.length || flushing || !state.docId || !signedIn) { render(); return; }
+  flushing = true;
+  try {
+    const text = "\n" + q.map(e => `${e.date} | ${e.ex} | ${e.set} | ${fmt(e.w)} | ${fmt(e.r)}`).join("\n");
+    await api(`https://docs.googleapis.com/v1/documents/${state.docId}:batchUpdate`, {
+      method: "POST", body: JSON.stringify({ requests: [{ insertText: { endOfSegmentLocation: {}, text } }] }),
+    });
+    const sent = new Set(q.map(e => e.id));
+    state.log.push(...q.map(({ id, docId, ...e }) => e));
+    setQueue(allQueue().filter(e => !sent.has(e.id)));
+    saveCache();
+  } catch (e) { handleErr(e); }
+  finally { flushing = false; render(); }
+}
+
+async function refresh() {
+  if (!signedIn) { signIn(); return; }
+  loading = true; render();
+  try { await loadDoc(); await flushQueue(); toast("Up to date with your Doc"); }
+  catch (e) { handleErr(e); }
+  finally { loading = false; render(); }
+}
+
+/* ---------- derived data ---------- */
+const allLog = () => [...state.log, ...getQueue().map(e => ({ ...e, pending: true }))];
+
+function sessionsFor(name) {
+  const k = key(name), by = {};
+  for (const e of allLog()) if (key(e.ex) === k) (by[e.date] ||= []).push(e);
+  return Object.keys(by).sort().map(date => ({ date, sets: by[date].sort((a, b) => a.set - b.set) }));
+}
+function weekSets(name) {
+  const ws = weekStart(), k = key(name);
+  return allLog().filter(e => key(e.ex) === k && e.date >= ws).length;
+}
+function exStatus(ex) {
+  const n = weekSets(ex.name);
+  return n >= ex.sets ? "done" : n > 0 ? "part" : "todo";
+}
+function kindOf(ex, sessions) {
+  if (isTimed(ex)) return "timed";
+  const anyWeight = sessions.some(s => s.sets.some(e => e.w > 0));
+  return sessions.length && !anyWeight ? "bw" : "weighted";
+}
+function seriesFor(ex, sessions, metric) {
+  const kind = kindOf(ex, sessions);
+  return sessions.slice(-16).map(s => {
+    let v;
+    if (kind === "timed") v = Math.max(...s.sets.map(e => e.r));
+    else if (kind === "bw") v = Math.max(...s.sets.map(e => e.r));
+    else if (metric === "vol") v = s.sets.reduce((a, e) => a + e.w * e.r, 0);
+    else v = Math.max(...s.sets.map(e => e.w));
+    return { date: s.date, v };
+  });
+}
+
+/* ---------- rendering ---------- */
+function barbell(program) {
+  const half = Math.ceil(program.length / 2);
+  const done = program.filter(ex => exStatus(ex) === "done");
+  const W = 360, H = 92, cx = W / 2, cy = H / 2;
+  const pw = 7, gap = 2, inner = 58;
+  const sleeveLen = Math.max(half, 6) * (pw + gap) + 14;
+  let svg = `<svg class="bar" viewBox="0 0 ${W} ${H}" role="img" aria-label="${done.length} of ${program.length} exercises done this week">`;
+  svg += `<rect x="${cx - inner}" y="${cy - 3}" width="${inner * 2}" height="6" rx="2" fill="var(--steel)"/>`;
+  [-1, 1].forEach(side => {
+    const x0 = side < 0 ? cx - inner - sleeveLen : cx + inner;
+    svg += `<rect x="${x0}" y="${cy - 5}" width="${sleeveLen}" height="10" rx="3" fill="var(--steel)" opacity=".75"/>`;
+    const cx0 = side < 0 ? cx - inner - 6 : cx + inner;
+    svg += `<rect x="${cx0}" y="${cy - 14}" width="6" height="28" rx="2" fill="var(--steel)"/>`;
+  });
+  // slot i alternates left/right, filling inside-out
+  for (let i = 0; i < program.length; i++) {
+    const side = i % 2 === 0 ? -1 : 1, slot = Math.floor(i / 2);
+    const off = inner + 8 + slot * (pw + gap);
+    const x = side < 0 ? cx - off - pw : cx + off;
+    const ex = done[i];
+    if (ex) svg += `<rect x="${x}" y="${cy - 38}" width="${pw}" height="76" rx="2" fill="${GROUP_COLOR[ex.group]}"><title>${esc(ex.name)}</title></rect>`;
+    else svg += `<rect x="${x + 1}" y="${cy - 26}" width="${pw - 2}" height="52" rx="2" fill="none" stroke="var(--line)" stroke-width="1.5"/>`;
+  }
+  return svg + "</svg>";
+}
+
+function chart(points, color, unit) {
+  if (!points.length) return `<p class="empty">Nothing logged yet. Your chart starts with the first set you save.</p>`;
+  const W = 320, H = 150, pl = 36, pr = 16, pt = 22, pb = 24;
+  const vs = points.map(p => p.v);
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  if (lo === hi) { lo -= Math.max(1, lo * 0.1); hi += Math.max(1, hi * 0.1); }
+  const pad = (hi - lo) * 0.12; lo = Math.max(0, lo - pad); hi += pad;
+  const x = i => points.length === 1 ? (pl + W - pr) / 2 : pl + i * (W - pl - pr) / (points.length - 1);
+  const y = v => pt + (hi - v) * (H - pt - pb) / (hi - lo);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
+  const last = points[points.length - 1];
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Progress chart, latest ${fmt(last.v)} ${unit}">`;
+  [hi, lo].forEach(v => {
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
+    s += `<text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  });
+  s += `<path d="${path}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  points.forEach((p, i) => { s += `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === points.length - 1 ? 5 : 3.5}" fill="${color}"/>`; });
+  const lx = x(points.length - 1);
+  s += `<text class="val" x="${lx}" y="${y(last.v) - 10}" text-anchor="${points.length === 1 ? "middle" : "end"}">${fmt(last.v)} ${unit}</text>`;
+  s += `<text x="${pl}" y="${H - 6}">${prettyDate(points[0].date)}</text>`;
+  if (points.length > 1) s += `<text x="${W - pr}" y="${H - 6}" text-anchor="end">${prettyDate(last.date)}</text>`;
+  return s + "</svg>";
+}
+
+function initDraft(ex, sessions) {
+  const k = key(ex.name);
+  if (drafts[k]) return drafts[k];
+  const prev = sessions.filter(s => s.date !== today()).pop();
+  const lastW = prev ? Math.max(...prev.sets.map(e => e.w)) : 0;
+  const lastR = prev && isTimed(ex) ? Math.max(...prev.sets.map(e => e.r)) : 0;
+  const doneToday = (sessions.find(s => s.date === today()) || { sets: [] }).sets.length;
+  const n = Math.max(1, ex.sets - doneToday);
+  drafts[k] = Array.from({ length: n }, () => ({ w: lastW ? fmt(lastW) : "", r: lastR ? fmt(lastR) : targetReps(ex) }));
+  return drafts[k];
+}
+
+function exBody(ex) {
+  const k = key(ex.name), sessions = sessionsFor(ex.name), kind = kindOf(ex, sessions);
+  const metric = metricFor[k] || "top";
+  const color = GROUP_COLOR[ex.group];
+  const unit = kind === "timed" ? "s" : kind === "bw" ? "reps" : metric === "vol" ? "kg vol" : "kg";
+  const pts = seriesFor(ex, sessions, metric);
+  const prev = sessions.filter(s => s.date !== today()).pop();
+  const todays = sessions.find(s => s.date === today());
+  const best = pts.length ? Math.max(...pts.map(p => p.v)) : null;
+  const draft = initDraft(ex, sessions);
+  const startSet = todays ? todays.sets.length : 0;
+  const repLabel = isTimed(ex) ? "Seconds" : "Reps";
+
+  let h = `<div class="ex-body">`;
+  if (ex.notes) h += `<p class="notes">${esc(ex.notes)}</p>`;
+  if (kind === "weighted" && pts.length) h += `<div class="metric" role="group" aria-label="Chart shows">
+      <button data-act="metric" data-k="${esc(k)}" data-m="top" aria-pressed="${metric === "top"}">Top weight</button>
+      <button data-act="metric" data-k="${esc(k)}" data-m="vol" aria-pressed="${metric === "vol"}">Volume</button></div>`;
+  h += chart(pts, color, unit);
+  if (pts.length) {
+    h += `<div class="summary"><span>Best <b>${fmt(best)} ${unit}</b></span>`;
+    if (prev) h += `<span>Last time (${prettyDate(prev.date)}) <b>${prev.sets.map(e => (e.w ? fmt(e.w) + "×" : "") + fmt(e.r)).join(", ")}</b></span>`;
+    h += `</div>`;
+  }
+  if (todays) h += `<p class="today">Logged today: <b>${todays.sets.map(e => (e.w ? fmt(e.w) + "×" : "") + fmt(e.r)).join(", ")}</b></p>`;
+  if (!canEdit()) return h + `</div>`;
+  h += `<div class="sets"><span class="h">Set</span><span class="h">Weight (kg)</span><span class="h">${repLabel}</span><span></span>`;
+  draft.forEach((d, i) => {
+    h += `<span class="n">${startSet + i + 1}</span>
+      <input inputmode="decimal" aria-label="Set ${startSet + i + 1} weight" placeholder="${isTimed(ex) ? "–" : "kg"}" value="${esc(d.w)}" data-k="${esc(k)}" data-i="${i}" data-f="w">
+      <input inputmode="decimal" aria-label="Set ${startSet + i + 1} ${repLabel.toLowerCase()}" value="${esc(d.r)}" data-k="${esc(k)}" data-i="${i}" data-f="r">
+      <button class="x" data-act="rmset" data-k="${esc(k)}" data-i="${i}" aria-label="Remove set ${startSet + i + 1}">×</button>`;
+  });
+  h += `</div><div class="row-actions">
+      <button class="btn secondary" data-act="addset" data-k="${esc(k)}">Add set</button>
+      <button class="btn primary" data-act="save" data-k="${esc(k)}">Save sets</button></div></div>`;
+  return h;
+}
+
+function exRow(ex) {
+  const k = key(ex.name), st = exStatus(ex), sessions = sessionsFor(ex.name);
+  const n = weekSets(ex.name);
+  const scheme = `${ex.sets} × ${ex.reps}`;
+  let stat;
+  if (st === "done") stat = `<b>Done</b>this week`;
+  else if (st === "part") stat = `<b>${n} of ${ex.sets}</b>sets`;
+  else {
+    const prev = sessions[sessions.length - 1];
+    if (prev && kindOf(ex, sessions) === "weighted") stat = `<b>${fmt(Math.max(...prev.sets.map(e => e.w)))} kg</b>last time`;
+    else if (prev) stat = `<b>${fmt(Math.max(...prev.sets.map(e => e.r)))}${isTimed(ex) ? " s" : ""}</b>last time`;
+    else stat = "";
+  }
+  const open = openKey === k;
+  return `<div class="ex ${st}" style="--c:${GROUP_COLOR[ex.group]}">
+    <button class="ex-head" data-act="toggle" data-k="${esc(k)}" aria-expanded="${open}">
+      <span class="plate ${st}" aria-hidden="true"></span>
+      <span><span class="ex-name">${esc(ex.name)}</span><br><span class="ex-sub">${esc(scheme)}</span></span>
+      <span class="ex-stat">${stat}</span>
+    </button>${open ? exBody(ex) : ""}</div>`;
+}
+
+function editorView() {
+  const opts = g => [...GROUPS, "Other"].map(x => `<option value="${x}" ${x === g ? "selected" : ""}>${GROUP_LABEL[x]}</option>`).join("");
+  let h = `<section class="editor"><h1 class="num">Edit program</h1>
+    <p>Changes save to the Doc for everyone who uses it. Renaming an exercise keeps its chart history.</p>`;
+  editDraft.forEach((r, i) => {
+    h += `<div class="pe" style="--c:${GROUP_COLOR[r.group] || GROUP_COLOR.Other}">
+      <div class="pe-grid">
+        <label class="full">Exercise<input data-pe="name" data-i="${i}" value="${esc(r.name)}"></label>
+        <label>Sets<input data-pe="sets" data-i="${i}" inputmode="numeric" value="${esc(r.sets)}"></label>
+        <label>Reps or secs<input data-pe="reps" data-i="${i}" value="${esc(r.reps)}" placeholder="8 or 45s"></label>
+        <label>Group<select data-pe="group" data-i="${i}">${opts(r.group)}</select></label>
+        <label class="full">Notes<input data-pe="notes" data-i="${i}" value="${esc(r.notes)}" placeholder="Cues, target weight, swaps"></label>
+      </div>
+      <div class="pe-actions">
+        <button class="del" data-act="pe-del" data-i="${i}">Remove</button>
+        <button data-act="pe-up" data-i="${i}" aria-label="Move ${esc(r.name)} up" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button data-act="pe-down" data-i="${i}" aria-label="Move ${esc(r.name)} down" ${i === editDraft.length - 1 ? "disabled" : ""}>↓</button>
+      </div></div>`;
+  });
+  h += `<button class="btn secondary" style="width:100%" data-act="pe-add">Add exercise</button>
+    <div class="sticky-save">
+      <button class="btn secondary" data-act="pe-cancel">Cancel</button>
+      <button class="btn primary" data-act="pe-save" ${loading ? "disabled" : ""}>${loading ? "Saving…" : "Save program"}</button>
+    </div></section>`;
+  return h;
+}
+
+function render() {
+  const app = document.getElementById("app");
+  const q = getQueue();
+
+  if (CLIENT_ID.startsWith("PASTE_")) {
+    app.innerHTML = `<div class="panel"><h1>One setup step left</h1>
+      <p>Add your Google OAuth Client ID to <b>index.html</b> (the CLIENT_ID line near the top of the script), then commit. The README walks through getting one.</p></div>`;
+    return;
+  }
+
+  if (!state.program.length) {
+    if (!signedIn) {
+      const from = state.meta && !state.meta.mine && state.meta.owner;
+      app.innerHTML = `<div class="panel"><h1>${from ? `${esc(from)} shared their gym program with you` : "Your weekly program, synced to Google Docs"}</h1>
+        <p>${from ? "Sign in with Google to see their progress and edit the program." : "Sign in to load your program and training log from your Doc."}</p>
+        ${lastError ? `<p class="empty">${esc(lastError)}</p>` : ""}
+        <button class="btn primary" data-act="signin">Sign in with Google</button></div>`;
+    } else if (needsSetup) {
+      app.innerHTML = `<div class="panel"><h1>Create your program Doc</h1>
+        <p>Create a Google Doc called “${esc(DOC_TITLE)}” in your Drive with the weekly program and an empty training log.</p>
+        <button class="btn primary" data-act="create" ${loading ? "disabled" : ""}>${loading ? "Working…" : "Create my program Doc"}</button>
+        <p style="margin-top:18px">Coaching someone? Open the share link they sent you from their app, and you’ll land on their program.</p>
+        ${lastError ? `<p class="empty">${esc(lastError)}</p>` : ""}</div>`;
+    } else {
+      app.innerHTML = `<div class="panel"><h1>${loading ? "Loading your Doc…" : "No exercises found"}</h1>
+        ${loading ? "" : `<p>Your Doc has no lines under the “Program” heading. Add exercises as Name | Sets | Reps | Group | Notes, then refresh.</p>
+        <button class="btn primary" data-act="refresh">Refresh</button>`}
+        ${lastError ? `<p class="empty">${esc(lastError)}</p>` : ""}</div>`;
+    }
+    return;
+  }
+
+  const prog = state.program;
+  const doneCount = prog.filter(ex => exStatus(ex) === "done").length;
+  const left = prog.length - doneCount;
+  const groups = [...GROUPS, "Other"].filter(g => prog.some(ex => ex.group === g));
+
+  let h = `<div class="top">
+      <span class="ex-sub">Week of ${prettyDate(weekStart())}</span>
+      <span class="tools">
+        ${state.docId ? `<a class="ghost" href="https://docs.google.com/document/d/${esc(state.docId)}/edit" target="_blank" rel="noopener">Open Doc</a>` : ""}
+        <button class="ghost" data-act="refresh">${loading ? "Syncing…" : "Refresh"}</button>
+        ${signedIn && (!state.meta || state.meta.mine) ? `<button class="ghost ${sharing ? "on" : ""}" data-act="share" aria-expanded="${sharing}">Share with coach</button>` : ""}
+        ${signedIn && typeof DEMO === "undefined" ? `<button class="ghost" data-act="signout">Sign out</button>` : ""}
+      </span></div>`;
+
+  const m = state.meta;
+  if (sharing) h += `<div class="panel" style="margin:6px 0 16px">
+      <h1 class="num" style="font-size:28px">Share with your coach</h1>
+      <p><b>1.</b> Share the Doc with him in Google Drive as <b>Editor</b>, so he’s allowed to open and change it.</p>
+      ${state.docId && typeof DEMO === "undefined" ? `<a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-bottom:14px" href="https://docs.google.com/document/d/${esc(state.docId)}/edit" target="_blank" rel="noopener">Open the Doc to share it</a>` : ""}
+      <p><b>2.</b> Send him this link. He signs in with Google and lands straight on your program.</p>
+      <p style="word-break:break-all;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;user-select:all">${esc(shareUrl())}</p>
+      <button class="btn primary" data-act="share-send">${navigator.share ? "Send link" : "Copy link"}</button>
+      <p class="empty" style="margin-top:12px">He also needs to be a test user in your Google Cloud project (see the README).</p>
+    </div>`;
+  if (m && !m.mine && m.owner) h += `<p class="owner"><b>${esc(m.owner)}’s program</b>${m.canEdit ? "" : ". You can view it but not change it; ask them for Editor access."}</p>`;
+
+  if (!signedIn) h += `<div class="banner"><span>Sign in to sync with your Doc. You can still log sets now; they’ll save when you sign in.</span><button class="ghost" data-act="signin">Sign in</button></div>`;
+  if (q.length && signedIn) h += `<div class="banner"><span>${q.length} set${q.length > 1 ? "s" : ""} waiting to save to your Doc.</span><button class="ghost" data-act="retry">Retry</button></div>`;
+  if (lastError) h += `<div class="banner err"><span>${esc(lastError)}</span><button class="ghost" data-act="dismiss">Dismiss</button></div>`;
+
+  if (editing && editDraft) { app.innerHTML = h + editorView(); return; }
+
+  h += `<section class="week">
+      <h1 class="num">${left === 0 ? "Week done" : `${doneCount} of ${prog.length} done`}</h1>
+      <p>${left === 0 ? "Every exercise is in for this week. It resets on Monday." : `${left} exercise${left > 1 ? "s" : ""} left before Monday.`}</p>
+      ${barbell(prog)}
+      <div class="filter" role="group" aria-label="Show">
+        <button data-act="filter" data-v="all" aria-pressed="${!filterLeft}">All exercises</button>
+        <button data-act="filter" data-v="left" aria-pressed="${filterLeft}">Left this week</button>
+      </div>
+      ${canEdit() && (signedIn || typeof DEMO !== "undefined") ? `<button class="ghost" style="margin-left:6px" data-act="edit">Edit program</button>` : ""}
+      </section>`;
+
+  for (const g of groups) {
+    let items = prog.filter(ex => ex.group === g);
+    const gDone = items.filter(ex => exStatus(ex) === "done").length;
+    if (filterLeft) items = items.filter(ex => exStatus(ex) !== "done" || openKey === key(ex.name));
+    if (!items.length) continue;
+    h += `<section class="group"><h2>${GROUP_LABEL[g]} <small>${gDone} of ${prog.filter(ex => ex.group === g).length} done</small></h2>
+      <div class="list">${items.map(exRow).join("")}</div></section>`;
+  }
+  app.innerHTML = h;
+}
+
+/* ---------- events ---------- */
+function onEditorInput(e) {
+  const t = e.target; if (!t.dataset || !t.dataset.pe || !editDraft) return;
+  const row = editDraft[Number(t.dataset.i)]; if (!row) return;
+  row[t.dataset.pe] = t.value;
+  if (t.dataset.pe === "group") t.closest(".pe").style.setProperty("--c", GROUP_COLOR[t.value] || GROUP_COLOR.Other);
+}
+document.addEventListener("input", onEditorInput);
+document.addEventListener("change", onEditorInput);
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.dataset || !t.dataset.f) return;
+  const d = drafts[t.dataset.k]; if (d && d[t.dataset.i]) d[t.dataset.i][t.dataset.f] = t.value;
+});
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const k = b.dataset.k, act = b.dataset.act;
+  if (act === "signin") signIn();
+  else if (act === "signout") signOut();
+  else if (act === "create") createDoc();
+  else if (act === "refresh") refresh();
+  else if (act === "retry") flushQueue();
+  else if (act === "dismiss") { lastError = ""; render(); }
+  else if (act === "filter") { filterLeft = b.dataset.v === "left"; render(); }
+  else if (act === "toggle") { openKey = openKey === k ? null : k; render(); }
+  else if (act === "metric") { metricFor[k] = b.dataset.m; render(); }
+  else if (act === "addset") {
+    const d = drafts[k]; const lastRow = d[d.length - 1] || { w: "", r: "" };
+    d.push({ ...lastRow }); render();
+  }
+  else if (act === "rmset") { drafts[k].splice(Number(b.dataset.i), 1); if (!drafts[k].length) drafts[k].push({ w: "", r: "" }); render(); }
+  else if (act === "save") saveSets(k);
+  else if (act === "share") { sharing = !sharing; render(); }
+  else if (act === "share-send") shareLink();
+  else if (act === "edit") { editDraft = state.program.map(ex => ({ ...ex, orig: ex.name })); editing = true; window.scrollTo(0, 0); render(); }
+  else if (act === "pe-cancel") { editing = false; editDraft = null; render(); }
+  else if (act === "pe-save") commitProgram();
+  else if (act === "pe-add") { editDraft.push({ name: "", sets: 3, reps: "10", group: "Lower", notes: "", orig: null }); render(); const ins = document.querySelectorAll('[data-pe="name"]'); ins[ins.length - 1]?.focus(); }
+  else if (act === "pe-del") { const i = Number(b.dataset.i); const r = editDraft[i]; if (r.orig && typeof DEMO === "undefined" && !confirm(`Remove ${r.name || "this exercise"} from the program? Its logged sets stay in the Doc.`)) return; editDraft.splice(i, 1); render(); }
+  else if (act === "pe-up" || act === "pe-down") { const i = Number(b.dataset.i), j = act === "pe-up" ? i - 1 : i + 1; if (j < 0 || j >= editDraft.length) return; [editDraft[i], editDraft[j]] = [editDraft[j], editDraft[i]]; render(); }
+});
+
+function saveSets(k) {
+  const ex = state.program.find(x => key(x.name) === k); if (!ex) return;
+  const rows = (drafts[k] || []).map(d => ({ w: parseFloat(String(d.w).replace(",", ".")) || 0, r: parseFloat(String(d.r).replace(",", ".")) || 0 })).filter(d => d.r > 0);
+  if (!rows.length) { toast(`Enter ${isTimed(ex) ? "seconds" : "reps"} for at least one set`); return; }
+  const todays = sessionsFor(ex.name).find(s => s.date === today());
+  const start = todays ? todays.sets.length : 0;
+  const date = today();
+  const q = allQueue();
+  rows.forEach((r, i) => q.push({ docId: state.docId, id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), date, ex: ex.name, set: start + i + 1, w: r.w, r: r.r }));
+  setQueue(q);
+  delete drafts[k];
+  toast(`Saved ${rows.length} set${rows.length > 1 ? "s" : ""}`);
+  render();
+  flushQueue();
+}
+
+window.addEventListener("online", () => flushQueue());
+
+/* ---------- start ---------- */
+(function start() {
+  const cached = store.get("gymCache", null);
+  if (cached && cached.docId) state = { docId: cached.docId, program: cached.program || [], log: cached.log || [], meta: cached.meta || null };
+  const params = new URLSearchParams(location.search);
+  const linkDoc = params.get("doc");
+  if (linkDoc && /^[\w-]{20,}$/.test(linkDoc) && linkDoc !== state.docId) {
+    state = { docId: linkDoc, program: [], log: [], meta: { owner: params.get("from") || "", mine: false, canEdit: true } };
+  }
+  if (linkDoc) history.replaceState(null, "", location.pathname);
+  try {
+    const t = JSON.parse(sessionStorage.getItem("gymToken") || "null");
+    if (t && t.tokenExp > Date.now()) { token = t.token; tokenExp = t.tokenExp; }
+  } catch {}
+  render();
+  initAuth();
+  if (token) afterSignIn();
+})();
+</script>
+</body>
+</html>
